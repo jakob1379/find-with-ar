@@ -319,8 +319,6 @@ internal fun DevicePickerScreen(
     onSelect: (DeviceCandidate) -> Unit,
     onCompleteScan: () -> Unit,
     onSettings: () -> Unit,
-    onExport: (File) -> Unit,
-    onDelete: () -> Unit,
     banner: @Composable () -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
@@ -423,20 +421,6 @@ internal fun DevicePickerScreen(
                             "No currently observed named device matches this search."
                         },
                     )
-                }
-            }
-            state.lastTraceFile?.let { trace ->
-                item {
-                    Text("Last local trace", style = MaterialTheme.typography.titleSmall)
-                    FilledTonalButton(
-                        onClick = { onExport(trace) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Export")
-                    }
-                    TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
-                        Text("Delete local traces")
-                    }
                 }
             }
             item {

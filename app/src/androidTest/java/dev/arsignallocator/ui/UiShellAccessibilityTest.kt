@@ -139,8 +139,6 @@ class UiShellAccessibilityTest {
             onSelect = {},
             onCompleteScan = {},
             onSettings = {},
-            onExport = {},
-            onDelete = {},
         )
     }
 

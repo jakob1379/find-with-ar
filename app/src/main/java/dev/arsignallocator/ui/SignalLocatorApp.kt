@@ -246,8 +246,6 @@ private fun DevicePageContent(
             },
             onCompleteScan = onCompleteScan,
             onSettings = { onNavigate(DevicePage.SETTINGS) },
-            onExport = onExport,
-            onDelete = traceStore::deleteAllTraces,
             banner = {
                 if (showBanner) {
                     BoxWithConstraints(Modifier.fillMaxWidth()) {

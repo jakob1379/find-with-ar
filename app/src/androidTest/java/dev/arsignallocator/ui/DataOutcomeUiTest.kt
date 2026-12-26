@@ -182,8 +182,6 @@ class DataOutcomeUiTest {
                     onSelect = {},
                     onCompleteScan = {},
                     onSettings = {},
-                    onExport = {},
-                    onDelete = {},
                 )
             }
         }
