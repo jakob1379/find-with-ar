@@ -104,7 +104,7 @@ internal fun SignalLocatorApp(
     val requestCompleteScan = {
         when (completeScanRoute(billingState.entitlement)) {
             CompleteScanRoute.START -> {
-                if (viewModel.startCompleteScan() == CompleteScanStartResult.REQUIRES_PRO) {
+                if (viewModel.startCompleteScan(billingState.entitlement) == CompleteScanStartResult.REQUIRES_PRO) {
                     proSheetOrigin = ProSheetOrigin.COMPLETE_SCAN
                 }
             }
@@ -130,7 +130,7 @@ internal fun SignalLocatorApp(
             proSheetOrigin == ProSheetOrigin.COMPLETE_SCAN &&
             completeScanRoute(billingState.entitlement) == CompleteScanRoute.START
         ) {
-            if (viewModel.startCompleteScan() != CompleteScanStartResult.REQUIRES_PRO) {
+            if (viewModel.startCompleteScan(billingState.entitlement) != CompleteScanStartResult.REQUIRES_PRO) {
                 proSheetOrigin = null
             }
         }
