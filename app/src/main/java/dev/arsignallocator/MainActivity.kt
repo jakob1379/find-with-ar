@@ -9,7 +9,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
@@ -47,8 +46,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var consent: AdsConsentController
     private lateinit var traceStore: TraceStore
     private lateinit var viewModel: LocatorViewModel
-    @Volatile
-    private var effectiveCompleteScanEntitlement = EntitlementState.FREE
     private val exportLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/x-ndjson"),
     ) { uri ->
@@ -98,7 +95,6 @@ class MainActivity : ComponentActivity() {
                         clock = ElapsedRealtimeClock,
                         appVersion = BuildConfig.VERSION_NAME,
                         deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
-                        completeScanEntitlement = { effectiveCompleteScanEntitlement },
                         locationEngineFactory = { LocalizationAdapter() },
                         synchronizerFactory = { SampleSynchronizer() },
                     ) as T
@@ -113,9 +109,6 @@ class MainActivity : ComponentActivity() {
             val consentState by consent.state.collectAsStateWithLifecycle()
             val variantMonetizationUi = rememberVariantMonetizationUi(storeBillingState)
             val billingState = variantMonetizationUi.effectiveBillingState
-            SideEffect {
-                effectiveCompleteScanEntitlement = billingState.entitlement
-            }
             LaunchedEffect(
                 billingState.entitlement,
                 billingState.isAuthoritative,

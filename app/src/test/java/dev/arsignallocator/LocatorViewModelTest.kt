@@ -584,14 +584,13 @@ class LocatorViewModelTest {
                     clock = FakeClock(1_000_000_000L),
                     appVersion = "test",
                     deviceModel = "fake",
-                    completeScanEntitlement = { entitlement },
                     computationDispatcher = dispatcher,
                     ioDispatcher = dispatcher,
                 )
                 viewModel.setRuntimeReady(true)
                 runCurrent()
 
-                val result = viewModel.startCompleteScan()
+                val result = viewModel.startCompleteScan(entitlement)
                 runCurrent()
 
                 val allowed = entitlement == EntitlementState.PRO_CACHED ||
@@ -614,6 +613,51 @@ class LocatorViewModelTest {
                     runCurrent()
                 }
             }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `complete scan starts once a refused view model is given the Pro entitlement`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        try {
+            val scanner = FakeScanner(packet(target("upgrade"), at = 1_000_000_000L, rssi = -65))
+            val viewModel = LocatorViewModel(
+                scanner = scanner,
+                locationEngine = FakeLocationEngine(),
+                synchronizer = SampleSynchronizer(),
+                traceRecorder = TraceRecorder(
+                    temporaryFolder.newFolder("upgrade"),
+                    sessionIdFactory = { "upgrade" },
+                ),
+                clock = FakeClock(1_000_000_000L),
+                appVersion = "test",
+                deviceModel = "fake",
+                computationDispatcher = dispatcher,
+                ioDispatcher = dispatcher,
+            )
+            viewModel.setRuntimeReady(true)
+            runCurrent()
+
+            assertEquals(
+                CompleteScanStartResult.REQUIRES_PRO,
+                viewModel.startCompleteScan(EntitlementState.FREE),
+            )
+            runCurrent()
+            assertEquals(0, scanner.completeScanCalls)
+
+            assertEquals(
+                CompleteScanStartResult.STARTED,
+                viewModel.startCompleteScan(EntitlementState.PRO_CONFIRMED),
+            )
+            runCurrent()
+            assertEquals(1, scanner.completeScanCalls)
+            assertEquals(AppScreen.COMPLETE_SCAN, viewModel.state.value.screen)
+
+            viewModel.stopAndReturnToDevices()
+            runCurrent()
         } finally {
             Dispatchers.resetMain()
         }
@@ -646,7 +690,6 @@ class LocatorViewModelTest {
                     clock = clock,
                     appVersion = "test",
                     deviceModel = "fake",
-                    completeScanEntitlement = { EntitlementState.PRO_CONFIRMED },
                     locationEngineFactory = {
                         FakeLocationEngine(
                             if (engines.isEmpty()) localized else collectingEstimate(),
@@ -661,7 +704,7 @@ class LocatorViewModelTest {
                 runCurrent()
                 assertEquals(
                     CompleteScanStartResult.STARTED,
-                    viewModel.startCompleteScan(),
+                    viewModel.startCompleteScan(EntitlementState.PRO_CONFIRMED),
                 )
                 runCurrent()
 
@@ -776,7 +819,6 @@ class LocatorViewModelTest {
                     clock = clock,
                     appVersion = "test",
                     deviceModel = "fake",
-                    completeScanEntitlement = { EntitlementState.PRO_CONFIRMED },
                     locationEngineFactory = { FakeLocationEngine().also(engines::add) },
                     computationDispatcher = dispatcher,
                     ioDispatcher = io,
@@ -786,7 +828,7 @@ class LocatorViewModelTest {
                     runCurrent()
                     io.runQueued()
                 }
-                viewModel.startCompleteScan()
+                viewModel.startCompleteScan(EntitlementState.PRO_CONFIRMED)
                 repeat(3) {
                     runCurrent()
                     io.runQueued()
@@ -861,7 +903,6 @@ class LocatorViewModelTest {
                         clock = clock,
                         appVersion = "test",
                         deviceModel = "fake",
-                        completeScanEntitlement = { EntitlementState.PRO_CONFIRMED },
                         computationDispatcher = dispatcher,
                         ioDispatcher = dispatcher,
                     )
@@ -869,7 +910,7 @@ class LocatorViewModelTest {
                     viewModel.setRuntimeReady(true)
                     runCurrent()
                     if (completeScan) {
-                        viewModel.startCompleteScan()
+                        viewModel.startCompleteScan(EntitlementState.PRO_CONFIRMED)
                     } else {
                         viewModel.selectDevice(selected.key)
                     }
@@ -1006,14 +1047,13 @@ class LocatorViewModelTest {
                 clock = clock,
                 appVersion = "test",
                 deviceModel = "fake",
-                completeScanEntitlement = { EntitlementState.PRO_CONFIRMED },
                 computationDispatcher = dispatcher,
                 ioDispatcher = dispatcher,
             )
             viewModel.bindPoseSource(poseSource)
             viewModel.setRuntimeReady(true)
             runCurrent()
-            viewModel.startCompleteScan()
+            viewModel.startCompleteScan(EntitlementState.PRO_CONFIRMED)
             runCurrent()
             poseSource.emit(pose(clock.nowNanos(), x = 0.0))
             clock.value += 1_000_000_000L

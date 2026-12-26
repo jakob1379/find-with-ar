@@ -54,7 +54,6 @@ class LocatorViewModel internal constructor(
     private val clock: MonotonicClock,
     private val appVersion: String,
     private val deviceModel: String,
-    private val completeScanEntitlement: () -> EntitlementState = { EntitlementState.FREE },
     private val locationEngineFactory: () -> LocationEngine = { LocalizationAdapter() },
     private val synchronizerFactory: () -> SampleSynchronizer = { SampleSynchronizer() },
     private val computationDispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -70,7 +69,6 @@ class LocatorViewModel internal constructor(
         clock: MonotonicClock,
         appVersion: String,
         deviceModel: String,
-        completeScanEntitlement: () -> EntitlementState = { EntitlementState.FREE },
         locationEngineFactory: () -> LocationEngine = { LocalizationAdapter() },
         synchronizerFactory: () -> SampleSynchronizer = { SampleSynchronizer() },
         computationDispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -83,7 +81,6 @@ class LocatorViewModel internal constructor(
         clock = clock,
         appVersion = appVersion,
         deviceModel = deviceModel,
-        completeScanEntitlement = completeScanEntitlement,
         locationEngineFactory = locationEngineFactory,
         synchronizerFactory = synchronizerFactory,
         computationDispatcher = computationDispatcher,
@@ -223,11 +220,11 @@ class LocatorViewModel internal constructor(
         }
     }
 
-    fun startCompleteScan(): CompleteScanStartResult {
+    fun startCompleteScan(entitlement: EntitlementState): CompleteScanStartResult {
         if (_state.value.screen != AppScreen.DEVICES) {
             return CompleteScanStartResult.UNAVAILABLE
         }
-        if (!completeScanEntitlement().allowsCompleteScan()) {
+        if (!entitlement.allowsCompleteScan()) {
             return CompleteScanStartResult.REQUIRES_PRO
         }
         if (!runtimeReady) {
