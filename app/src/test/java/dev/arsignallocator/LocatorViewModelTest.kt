@@ -878,6 +878,62 @@ class LocatorViewModelTest {
     }
 
     @Test
+    fun `finishing a complete scan during a write keeps the next device scan running`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val io = QueuedDispatcher()
+        Dispatchers.setMain(dispatcher)
+        try {
+            fun settle() = repeat(10) {
+                runCurrent()
+                io.runQueued()
+            }
+            val clock = FakeClock(1_000_000_000L)
+            val selected = target("finish-during-write")
+            val scanner = FakeScanner(packet(selected, clock.nowNanos(), -65)).apply {
+                keepDiscoveryActive = true
+            }
+            val viewModel = LocatorViewModel(
+                scanner = scanner,
+                locationEngine = FakeLocationEngine(),
+                synchronizer = SampleSynchronizer(),
+                traceRecorder = TraceRecorder(
+                    temporaryFolder.newFolder("finish-during-write"),
+                    wallClockMillis = { 0L },
+                    monotonicClockNanos = clock::nowNanos,
+                    sessionIdFactory = { "finish-during-write" },
+                ),
+                clock = clock,
+                appVersion = "test",
+                deviceModel = "fake",
+                computationDispatcher = dispatcher,
+                ioDispatcher = io,
+            )
+            viewModel.setRuntimeReady(true)
+            settle()
+            viewModel.startCompleteScan(EntitlementState.PRO_CONFIRMED)
+            settle()
+            scanner.tracking.emit(packet(selected, clock.nowNanos(), -60))
+            runCurrent()
+            assertTrue(io.hasQueued())
+
+            viewModel.completeTrace(TraceOutcome.YES)
+            settle()
+
+            val state = viewModel.state.value
+            assertNull(state.recoverableError)
+            assertTrue(state.isDiscovering)
+            assertEquals(listOf(selected.key), state.candidates.map { it.key })
+            assertEquals(1, scanner.discoveryCancellations)
+            assertTrue(state.lastTraceFile!!.readText().contains("\"outcome\":\"YES\""))
+
+            viewModel.onAppStopped()
+            settle()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun `lifecycle stop cancels active scanners finalizes traces and resumes discovery`() =
         runTest {
             val dispatcher = StandardTestDispatcher(testScheduler)

@@ -36,7 +36,9 @@ import kotlin.math.hypot
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -440,6 +442,7 @@ class LocatorViewModel internal constructor(
             try {
                 traceStore.record(operation, joined, estimate, packet.target)
             } catch (_: Exception) {
+                currentCoroutineContext().ensureActive()
                 recordRecoverableFailure(FAILURE_TRACE_RECORDING)
                 traceStore.disable(operation)
                 fail("Local session recording stopped")
@@ -486,6 +489,7 @@ class LocatorViewModel internal constructor(
             try {
                 traceStore.record(operation, joined, estimate, packet.target)
             } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
                 stopRuntimeWork(
                     "Complete Scan stopped because trace recording failed",
                     FAILURE_TRACE_RECORDING,
@@ -616,6 +620,7 @@ class LocatorViewModel internal constructor(
         try {
             traceStore.recordArState(operation, state, recoverable)
         } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
             handleTraceRecordingFailure()
         }
     }
@@ -640,6 +645,7 @@ class LocatorViewModel internal constructor(
         try {
             traceStore.recordScannerState(operation, state)
         } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
             handleTraceRecordingFailure()
         }
     }
@@ -649,6 +655,7 @@ class LocatorViewModel internal constructor(
         try {
             traceStore.recordSignalState(operation, target, lost)
         } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
             handleTraceRecordingFailure()
         }
     }
@@ -658,6 +665,7 @@ class LocatorViewModel internal constructor(
         try {
             traceStore.recordFailure(operation, failure)
         } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
             handleTraceRecordingFailure()
         }
     }
