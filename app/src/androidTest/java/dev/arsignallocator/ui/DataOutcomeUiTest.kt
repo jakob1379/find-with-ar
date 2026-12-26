@@ -8,14 +8,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import dev.arsignallocator.R
+import dev.arsignallocator.model.LocatorUiState
 import dev.arsignallocator.monetization.BillingState
 import dev.arsignallocator.monetization.ConsentState
 import dev.arsignallocator.monetization.EntitlementState
@@ -28,6 +32,7 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -164,6 +169,27 @@ class DataOutcomeUiTest {
             assertEquals(1, exports)
             assertEquals(1, shares)
             assertEquals(1, deletes)
+        }
+    }
+
+    @Test
+    fun deviceListDoesNotOfferToDeleteTraces() {
+        compose.setContent {
+            MaterialTheme {
+                DevicePickerScreen(
+                    state = LocatorUiState(lastTraceFile = summary().file),
+                    onRefresh = {},
+                    onSelect = {},
+                    onCompleteScan = {},
+                    onSettings = {},
+                )
+            }
+        }
+
+        val list = compose.onNode(hasScrollAction())
+        list.performScrollToNode(hasText("Low Energy targets must advertise", substring = true))
+        assertThrows(AssertionError::class.java) {
+            list.performScrollToNode(hasText("Delete local traces"))
         }
     }
 
