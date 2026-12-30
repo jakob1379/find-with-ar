@@ -57,6 +57,14 @@ just check
 just install
 ```
 
+The dev shell keeps the Gradle and Android homes inside the clone, so the first build in a fresh clone downloads everything again. To run one test class:
+
+```bash
+./gradlew --no-daemon :app:testDebugUnitTest --tests '*LocatorViewModelTest'
+```
+
+In CI, only the `check` job has to pass before a merge. The `connected` job runs the emulator tests.
+
 Use a physical ARCore-supported phone for combined Bluetooth and AR validation. The emulator is useful for UI and lifecycle tests but cannot reproduce indoor radio propagation.
 
 Generate and inspect a deterministic synthetic trace with:

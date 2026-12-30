@@ -1179,6 +1179,13 @@ class LocatorViewModelTest {
         override fun nowNanos(): Long = value
     }
 
+    /**
+     * Holds IO work until [runQueued]. To test a race with a trace write, pass this as
+     * `ioDispatcher` and act while [hasQueued] is true.
+     *
+     * Finishing a trace drops the writes that are still queued. To test a write that fails during
+     * the finish, call `completeTrace` from inside the fake writer.
+     */
     private class QueuedDispatcher : CoroutineDispatcher() {
         private val tasks = ArrayDeque<Runnable>()
 
