@@ -7,7 +7,7 @@ bootstrap-wrapper:
 
 check:
     nix fmt -- --check flake.nix
-    ./gradlew --no-daemon :localization:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+    ./gradlew --no-daemon :localization:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug
     uv sync --locked --project analysis
     uv run --project analysis pytest
 
