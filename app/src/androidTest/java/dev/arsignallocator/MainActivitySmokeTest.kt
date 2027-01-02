@@ -4,6 +4,8 @@ import android.app.Instrumentation
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -18,6 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,5 +68,34 @@ class MainActivitySmokeTest {
             File(context.filesDir, "traces/smoke.ndjson").delete()
             context.getSharedPreferences("ui_shell", Context.MODE_PRIVATE).edit().clear().commit()
         }
+    }
+
+    @Test
+    fun darkModeSwitchKeepsTheSameActivity() {
+        setDarkMode(false)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                lateinit var launched: MainActivity
+                scenario.onActivity { launched = it }
+
+                setDarkMode(true)
+
+                lateinit var current: MainActivity
+                compose.waitUntil(timeoutMillis = 10_000) {
+                    scenario.onActivity { current = it }
+                    current.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+                        Configuration.UI_MODE_NIGHT_YES
+                }
+                assertSame(launched, current)
+            }
+        } finally {
+            setDarkMode(false)
+        }
+    }
+
+    private fun setDarkMode(enabled: Boolean) {
+        val output = InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand("cmd uimode night ${if (enabled) "yes" else "no"}")
+        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
     }
 }
