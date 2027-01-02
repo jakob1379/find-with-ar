@@ -1,5 +1,7 @@
 package dev.arsignallocator.localization
 
+import java.util.Random
+import kotlin.system.measureNanoTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -182,6 +184,48 @@ class BayesianGridLocalizerTest {
         assertEquals(1, reset.dataQuality.independentSpatialBuckets)
         assertEquals(null, reset.meanXZ)
         assertEquals(null, reset.covarianceXZ)
+    }
+
+    @Test
+    fun `reading order and revisited positions do not change the posterior`() {
+        val localizer = BayesianGridLocalizer(exactConfig)
+        val path = informativePath()
+        val trace = SyntheticRssiSimulator(55L, simulatorConfig())
+            .trace(Vec2(0.8, -0.6), path + path + path)
+        trace.forEach(localizer::update)
+        val inOrder = localizer.posteriorCells()
+        val inOrderQuality = localizer.estimate().dataQuality
+
+        localizer.reset()
+        trace.shuffled(Random(55L)).forEach(localizer::update)
+
+        assertEquals(inOrderQuality, localizer.estimate().dataQuality)
+        inOrder.zip(localizer.posteriorCells()).forEach { (expected, actual) ->
+            assertEquals(expected.probability, actual.probability, 1e-9)
+        }
+    }
+
+    @Test
+    fun `time per reading does not grow with the number of visited positions`() {
+        val path = List(60) { Vec2(-4.0 + 0.8 * (it % 10), -2.0 + 0.8 * (it / 10)) }
+        val trace = SyntheticRssiSimulator(66L, simulatorConfig()).trace(Vec2(0.8, -0.6), path)
+        val shortWalk = BayesianGridLocalizer().apply { trace.take(5).forEach(::update) }
+        val longWalk = BayesianGridLocalizer().apply { trace.forEach(::update) }
+        assertEquals(5, shortWalk.estimate().dataQuality.independentSpatialBuckets)
+        assertEquals(60, longWalk.estimate().dataQuality.independentSpatialBuckets)
+
+        var shortNanos = Long.MAX_VALUE
+        var longNanos = Long.MAX_VALUE
+        repeat(20) { round ->
+            val reading = trace[0].copy(rssiDbm = -60.0 - round)
+            shortNanos = minOf(shortNanos, measureNanoTime { shortWalk.update(reading) })
+            longNanos = minOf(longNanos, measureNanoTime { longWalk.update(reading) })
+        }
+
+        assertTrue(
+            "60 positions took $longNanos ns, 5 positions took $shortNanos ns",
+            longNanos < 4 * shortNanos,
+        )
     }
 
     private fun simulatorConfig() = SyntheticRssiConfig(
