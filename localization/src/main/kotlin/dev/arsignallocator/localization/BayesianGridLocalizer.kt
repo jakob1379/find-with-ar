@@ -99,7 +99,8 @@ class BayesianGridLocalizer(
 
     private var latest = emptyEstimate()
     private var latestPosterior = DoubleArray(cellCount)
-    private var latestJointPosterior = DoubleArray(cellCount * hypotheses.size)
+    private val logPosterior = DoubleArray(cellCount * hypotheses.size)
+    private var countedObservations = emptySet<AggregatedSpatialRssiSample>()
     private var latestInitialization: EkfInitialization? = null
 
     @Synchronized
@@ -117,7 +118,8 @@ class BayesianGridLocalizer(
         aggregator.clear()
         latest = emptyEstimate()
         latestPosterior = DoubleArray(cellCount)
-        latestJointPosterior = DoubleArray(cellCount * hypotheses.size)
+        logPosterior.fill(0.0)
+        countedObservations = emptySet()
         latestInitialization = null
     }
 
@@ -137,28 +139,13 @@ class BayesianGridLocalizer(
             return
         }
 
-        val logPosterior = DoubleArray(cellCount * hypotheses.size)
-        var maximumLogWeight = Double.NEGATIVE_INFINITY
-        for (cellIndex in 0 until cellCount) {
-            val position = cellCenter(cellIndex)
-            for (hypothesisIndex in hypotheses.indices) {
-                val hypothesis = hypotheses[hypothesisIndex]
-                var logWeight = 0.0
-                for (observation in observations) {
-                    val predicted = predictedRssi(position, hypothesis, observation)
-                    val variance = observation.measurementVarianceDb2 +
-                        config.modelSigmaDb * config.modelSigmaDb
-                    logWeight += studentTLogKernel(
-                        residual = observation.rssiDbm - predicted,
-                        variance = variance,
-                        degreesOfFreedom = config.studentTDegreesOfFreedom,
-                    )
-                }
-                val jointIndex = jointIndex(cellIndex, hypothesisIndex)
-                logPosterior[jointIndex] = logWeight
-                maximumLogWeight = max(maximumLogWeight, logWeight)
-            }
-        }
+        val currentObservations = observations
+            .map { it.copy(rawSampleCount = 0, latestElapsedRealtimeNanos = 0L) }
+            .toSet()
+        (countedObservations - currentObservations).forEach { addLogLikelihood(it, sign = -1.0) }
+        (currentObservations - countedObservations).forEach { addLogLikelihood(it, sign = 1.0) }
+        countedObservations = currentObservations
+        val maximumLogWeight = logPosterior.max()
 
         var normalizer = 0.0
         val jointPosterior = DoubleArray(logPosterior.size)
@@ -178,7 +165,6 @@ class BayesianGridLocalizer(
             marginal[cellIndex] = mass
         }
         latestPosterior = marginal
-        latestJointPosterior = jointPosterior
 
         val mapIndex = marginal.indices.maxByOrNull { marginal[it] }!!
         val hpd50 = hpdRegion(0.50, marginal)
@@ -232,6 +218,22 @@ class BayesianGridLocalizer(
             },
             dataQuality = quality,
         )
+    }
+
+    private fun addLogLikelihood(observation: AggregatedSpatialRssiSample, sign: Double) {
+        val variance = observation.measurementVarianceDb2 +
+            config.modelSigmaDb * config.modelSigmaDb
+        for (cellIndex in 0 until cellCount) {
+            val position = cellCenter(cellIndex)
+            for (hypothesisIndex in hypotheses.indices) {
+                val predicted = predictedRssi(position, hypotheses[hypothesisIndex], observation)
+                logPosterior[jointIndex(cellIndex, hypothesisIndex)] += sign * studentTLogKernel(
+                    residual = observation.rssiDbm - predicted,
+                    variance = variance,
+                    degreesOfFreedom = config.studentTDegreesOfFreedom,
+                )
+            }
+        }
     }
 
     private fun predictedRssi(
