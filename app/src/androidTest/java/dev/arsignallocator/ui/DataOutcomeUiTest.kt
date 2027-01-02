@@ -17,7 +17,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.espresso.Espresso
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.pressBack
+import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import dev.arsignallocator.R
 import dev.arsignallocator.model.LocatorUiState
 import dev.arsignallocator.monetization.BillingState
@@ -93,7 +96,7 @@ class DataOutcomeUiTest {
                 EndSessionSurvey("Question?", { answer = it }, { dismissals += 1 })
             }
         }
-        Espresso.pressBack()
+        onView(isRoot()).inRoot(isDialog()).perform(pressBack())
         compose.runOnIdle {
             assertNull(answer)
             assertEquals(1, dismissals)

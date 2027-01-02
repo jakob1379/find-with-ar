@@ -65,6 +65,8 @@ The dev shell keeps the Gradle and Android homes inside the clone, so the first 
 
 In CI, only the `check` job has to pass before a merge. The `connected` job runs the emulator tests.
 
+On a machine that shares its emulators through [Simlock](https://incubator.callstack.com/simlock/docs/introduction), run the emulator tests with `just connected-simlock`. It leases a Medium Phone, runs the tests on that device only and gives it back when it ends. Pass another model as an argument, such as `just connected-simlock "Pixel 9"`. Without Simlock, `just connected-check` uses the device `adb` finds.
+
 Use a physical ARCore-supported phone for combined Bluetooth and AR validation. The emulator is useful for UI and lifecycle tests but cannot reproduce indoor radio propagation.
 
 Generate and inspect a deterministic synthetic trace with:

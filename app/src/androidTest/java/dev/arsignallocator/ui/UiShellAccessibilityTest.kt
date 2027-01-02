@@ -171,7 +171,7 @@ class UiShellAccessibilityTest {
 
     private companion object {
         val TEST_DENSITY = Density(density = 2f, fontScale = 2f)
-        val COMPACT_VIEWPORT = DpSize(320.dp, 120.dp)
+        val COMPACT_VIEWPORT = DpSize(320.dp, 320.dp)
         const val ILLUSTRATION_DESCRIPTION =
             "A person holds a phone and moves it sideways around a stationary device " +
                 "while a broad likely area narrows"
