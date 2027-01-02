@@ -26,6 +26,45 @@ capture: install
 connected-check:
     ./gradlew --no-daemon :app:connectedDebugAndroidTest
 
+connected-simlock model="Medium Phone":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if ! command -v simlock >/dev/null; then
+        echo "simlock is not installed. To use a device adb finds, run: just connected-check" >&2
+        exit 1
+    fi
+    task_dir="$(mktemp -d "${TMPDIR:-/tmp}/ar-device-finder-connected-simlock.XXXXXX")"
+    gradle_pid=""
+    lease_pid=""
+    cleanup() {
+        for pid in $gradle_pid $lease_pid; do
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+        done
+        rm -rf -- "$task_dir"
+    }
+    trap cleanup EXIT
+    trap 'exit 130' HUP INT TERM
+    # Its own process group: Ctrl-C plus the kill in cleanup would stop simlock before it releases.
+    set -m
+    simlock lease --platform android --device {{ quote(model) }} --export-env >"$task_dir/environment" &
+    lease_pid=$!
+    set +m
+    until [[ -s "$task_dir/environment" ]]; do
+        if ! kill -0 "$lease_pid" 2>/dev/null; then
+            echo "Simlock did not lease a device." >&2
+            exit 1
+        fi
+        sleep 1
+    done
+    unset ANDROID_SERIAL
+    source "$task_dir/environment"
+    [[ -n "${ANDROID_SERIAL:-}" ]] || { echo "The Simlock lease names no device." >&2; exit 1; }
+    ./gradlew --no-daemon :app:connectedDebugAndroidTest &
+    gradle_pid=$!
+    # Also ends when Simlock takes the lease back.
+    wait -n "$gradle_pid" "$lease_pid"
+
 release-check:
     #!/usr/bin/env bash
     set -euo pipefail
