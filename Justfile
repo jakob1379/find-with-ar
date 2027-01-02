@@ -113,6 +113,7 @@ connected-ci:
     mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
     printf 'no\n' | avdmanager create avd --force \
         --name "api-37-google-apis" \
+        --device "medium_phone" \
         --package "system-images;android-37.0;google_apis_ps16k;x86_64"
     emulator -avd "api-37-google-apis" -port 5554 \
         -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data \
